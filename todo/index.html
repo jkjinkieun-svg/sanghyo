@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="할 일">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>할 일</title>
+<link rel="apple-touch-icon" id="touchIcon">
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --sub: #8e8e93;
+    --line: #e5e5ea; --accent: #007aff; --danger: #ff3b30; --done: #34c759;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --sub: #8e8e93; --line: #2c2c2e; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 17px; -webkit-text-size-adjust: 100%; }
+  body { padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 90px); min-height: 100vh; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; min-height: 52px; }
+  header button { background: none; border: 0; color: var(--accent); font-size: 17px; padding: 6px 0; cursor: pointer; }
+  h1 { font-size: 32px; font-weight: 700; margin: 4px 0 14px; letter-spacing: -0.5px; word-break: break-all; }
+  h1 .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 10px; vertical-align: middle; }
+
+  .list { background: var(--card); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; position: relative; cursor: pointer; min-height: 52px; }
+  .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 52px; border-top: 0.5px solid var(--line); }
+  .row:active { background: var(--line); }
+
+  .cat-icon { width: 30px; height: 30px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; }
+  .cat-name { flex: 1; font-size: 17px; word-break: break-all; }
+  .count { color: var(--sub); font-size: 17px; }
+  .chev { color: #c7c7cc; font-size: 20px; margin-left: 4px; }
+  .del-btn { background: var(--danger); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  .handle { display: flex; flex-direction: column; gap: 2px; }
+  .handle button { background: none; border: 0; color: var(--sub); font-size: 13px; padding: 0 6px; cursor: pointer; }
+
+  .check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c7c7cc; flex: none; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .check.on { background: var(--done); border-color: var(--done); }
+  .check.on::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+  .task-text { flex: 1; word-break: break-all; line-height: 1.35; }
+  .task-row.leaving { opacity: .3; transition: opacity .35s; }
+  .done-list .task-text { color: var(--sub); text-decoration: line-through; }
+
+  .empty { color: var(--sub); text-align: center; padding: 36px 16px; font-size: 15px; }
+  .section-btn { display: block; width: 100%; background: none; border: 0; color: var(--accent); font-size: 15px; text-align: left; padding: 4px 4px 10px; cursor: pointer; }
+  .section-title { color: var(--sub); font-size: 13px; text-transform: uppercase; padding: 0 16px 6px; display: flex; justify-content: space-between; }
+  .section-title button { background: none; border: 0; color: var(--danger); font-size: 13px; cursor: pointer; }
+
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg);
+    padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px); border-top: 0.5px solid var(--line); }
+  .bottom .inner { max-width: 608px; margin: 0 auto; display: flex; gap: 8px; }
+  .bottom input { flex: 1; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 0; background: var(--card); color: var(--text); outline: none; }
+  .bottom button { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 0 18px; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .bottom button:disabled { opacity: .4; }
+
+  /* sheet */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .overlay.show { display: flex; }
+  .sheet { background: var(--bg); width: 100%; max-width: 640px; border-radius: 14px 14px 0 0; padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .sheet h3 { margin: 4px 0 12px; font-size: 17px; text-align: center; }
+  .sheet textarea, .sheet input[type=text] { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 0; background: var(--card); color: var(--text); font-family: inherit; outline: none; resize: none; }
+  .colors { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .colors span { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; }
+  .colors span.sel { border-color: var(--text); }
+  .sheet .btns { display: flex; gap: 8px; margin-top: 14px; }
+  .sheet .btns button { flex: 1; padding: 13px; font-size: 17px; border-radius: 10px; border: 0; cursor: pointer; background: var(--card); color: var(--accent); }
+  .sheet .btns .primary { background: var(--accent); color: #fff; font-weight: 600; }
+  .sheet .btns .danger { color: var(--danger); }
+  .menu button { display: block; width: 100%; text-align: left; background: var(--card); border: 0; color: var(--accent); font-size: 17px; padding: 14px 16px; cursor: pointer; }
+  .menu button + button { border-top: 0.5px solid var(--line); }
+  .menu { border-radius: 12px; overflow: hidden; }
+  .hint { color: var(--sub); font-size: 13px; margin: 10px 4px 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<div class="bottom" id="bottom">
+  <div class="inner">
+    <input id="addInput" type="text" enterkeyhint="done" autocomplete="off">
+    <button id="addBtn">추가</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+
+<script>
+const KEY = 'myTodo.v1';
+const COLORS = ['#007aff','#ff9500','#34c759','#af52de','#ff2d55','#5ac8fa','#ffcc00','#8e8e93'];
+
+let state = load();
+let view = { cat: null, showDone: false, editing: false };
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.cats)) return s;
+  } catch (e) {}
+  return { cats: [
+    { id: uid(), name: '직장1', color: COLORS[0], tasks: [] },
+    { id: uid(), name: '직장2', color: COLORS[1], tasks: [] },
+    { id: uid(), name: '개인',  color: COLORS[2], tasks: [] },
+    { id: uid(), name: '모임',  color: COLORS[3], tasks: [] },
+  ]};
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function curCat() { return state.cats.find(c => c.id === view.cat); }
+
+const app = document.getElementById('app');
+const addInput = document.getElementById('addInput');
+const addBtn = document.getElementById('addBtn');
+
+/* ---------- 렌더링 ---------- */
+function render() {
+  const c = curCat();
+  if (view.cat && !c) view.cat = null;
+  view.cat ? renderCat(curCat()) : renderHome();
+  addBtn.disabled = !addInput.value.trim();
+}
+
+function renderHome() {
+  addInput.placeholder = '새 카테고리 (예: 운동)';
+  document.getElementById('bottom').style.display = view.editing ? 'none' : '';
+  const rows = state.cats.map((c, i) => {
+    const n = c.tasks.filter(t => !t.done).length;
+    if (view.editing) {
+      return `<div class="row" data-edit-cat="${c.id}">
+        <div class="cat-icon" style="background:${c.color}">${esc(c.name.slice(0,1))}</div>
+        <div class="cat-name">${esc(c.name)}</div>
+        <div class="handle">
+          <button data-up="${i}" ${i===0?'style="visibility:hidden"':''}>▲</button>
+          <button data-down="${i}" ${i===state.cats.length-1?'style="visibility:hidden"':''}>▼</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="row" data-open="${c.id}">
+      <div class="cat-icon" style="background:${c.color}">${esc(c.name.slice(0,1))}</div>
+      <div class="cat-name">${esc(c.name)}</div>
+      <div class="count">${n}</div><div class="chev">›</div>
+    </div>`;
+  }).join('');
+
+  const total = state.cats.reduce((a, c) => a + c.tasks.filter(t => !t.done).length, 0);
+  app.innerHTML = `
+    <header>
+      <button id="menuBtn">⋯</button>
+      <button id="editBtn">${view.editing ? '완료' : '편집'}</button>
+    </header>
+    <h1>할 일</h1>
+    <div class="section-title"><span>카테고리</span><span style="color:var(--sub)">남은 일 ${total}개</span></div>
+    ${state.cats.length ? `<div class="list">${rows}</div>` : `<div class="empty">아래에서 카테고리를 추가하세요</div>`}
+    ${view.editing ? '<p class="hint">카테고리를 눌러 이름·색상을 바꾸거나 삭제할 수 있어요. ▲▼로 순서를 바꿉니다.</p>' : ''}
+  `;
+}
+
+function renderCat(c) {
+  addInput.placeholder = `${c.name}에 할 일 추가`;
+  document.getElementById('bottom').style.display = '';
+  const todo = c.tasks.filter(t => !t.done);
+  const done = c.tasks.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+
+  const todoRows = todo.map(t => `
+    <div class="row task-row" data-task="${t.id}">
+      <div class="check" data-toggle="${t.id}"></div>
+      <div class="task-text">${esc(t.text)}</div>
+    </div>`).join('');
+
+  const doneRows = done.map(t => `
+    <div class="row task-row" data-task="${t.id}">
+      <div class="check on" data-toggle="${t.id}"></div>
+      <div class="task-text">${esc(t.text)}</div>
+    </div>`).join('');
+
+  app.innerHTML = `
+    <header>
+      <button id="backBtn">‹ 목록</button>
+      <span></span>
+    </header>
+    <h1 style="color:${c.color}">${esc(c.name)}</h1>
+    ${todo.length ? `<div class="list">${todoRows}</div>` : `<div class="empty">할 일이 없어요 🎉</div>`}
+    ${done.length ? `<button class="section-btn" id="doneToggle">${view.showDone ? '완료된 항목 숨기기' : `완료된 항목 보기 (${done.length})`}</button>` : ''}
+    ${view.showDone && done.length ? `
+      <div class="section-title"><span>완료됨</span><button id="clearDone">모두 지우기</button></div>
+      <div class="list done-list">${doneRows}</div>` : ''}
+  `;
+}
+
+/* ---------- 이벤트 ---------- */
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-open],[data-toggle],[data-task],[data-edit-cat],[data-up],[data-down],button');
+  if (!el) return;
+  const d = el.dataset;
+
+  if (el.id === 'editBtn') { view.editing = !view.editing; return render(); }
+  if (el.id === 'menuBtn') return openMenu();
+  if (el.id === 'backBtn') { view.cat = null; view.showDone = false; addInput.value = ''; window.scrollTo(0,0); return render(); }
+  if (el.id === 'doneToggle') { view.showDone = !view.showDone; return render(); }
+  if (el.id === 'clearDone') return confirmSheet('완료된 항목을 모두 지울까요?', '지우기', () => {
+    const c = curCat(); c.tasks = c.tasks.filter(t => !t.done); save(); render();
+  });
+
+  if (d.up !== undefined) { move(+d.up, -1); return; }
+  if (d.down !== undefined) { move(+d.down, 1); return; }
+  if (d.open) { view.cat = d.open; addInput.value = ''; window.scrollTo(0,0); return render(); }
+  if (d.editCat) return editCat(d.editCat);
+
+  if (d.toggle) {
+    const t = curCat().tasks.find(x => x.id === d.toggle);
+    t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save();
+    el.classList.toggle('on', t.done);
+    const row = el.closest('.task-row'); row.classList.add('leaving');
+    if (navigator.vibrate) navigator.vibrate(10);
+    setTimeout(render, 350);
+    return;
+  }
+  if (d.task) return editTask(d.task);
+});
+
+function move(i, dir) {
+  const j = i + dir; const a = state.cats;
+  [a[i], a[j]] = [a[j], a[i]]; save(); render();
+}
+
+function add() {
+  const v = addInput.value.trim();
+  if (!v) return;
+  if (view.cat) {
+    curCat().tasks.push({ id: uid(), text: v, done: false, createdAt: Date.now() });
+  } else {
+    state.cats.push({ id: uid(), name: v, color: COLORS[state.cats.length % COLORS.length], tasks: [] });
+  }
+  save(); addInput.value = ''; render();
+  if (view.cat) window.scrollTo(0, document.body.scrollHeight);
+}
+addBtn.addEventListener('click', () => { add(); addInput.focus(); });
+addInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
+addInput.addEventListener('input', () => { addBtn.disabled = !addInput.value.trim(); });
+
+/* ---------- 시트 ---------- */
+const overlay = document.getElementById('overlay');
+const sheet = document.getElementById('sheet');
+overlay.addEventListener('click', e => { if (e.target === overlay) closeSheet(); });
+function openSheet(html) { sheet.innerHTML = html; overlay.classList.add('show'); }
+function closeSheet() { overlay.classList.remove('show'); sheet.innerHTML = ''; }
+
+function editTask(id) {
+  const c = curCat(); const t = c.tasks.find(x => x.id === id);
+  openSheet(`
+    <h3>할 일 수정</h3>
+    <textarea id="tText" rows="3">${esc(t.text)}</textarea>
+    <div class="btns">
+      <button class="danger" id="tDel">삭제</button>
+      <button id="tCancel">취소</button>
+      <button class="primary" id="tSave">저장</button>
+    </div>`);
+  sheet.querySelector('#tCancel').onclick = closeSheet;
+  sheet.querySelector('#tDel').onclick = () => { c.tasks = c.tasks.filter(x => x.id !== id); save(); closeSheet(); render(); };
+  sheet.querySelector('#tSave').onclick = () => {
+    const v = sheet.querySelector('#tText').value.trim();
+    if (v) { t.text = v; save(); }
+    closeSheet(); render();
+  };
+}
+
+function editCat(id) {
+  const c = state.cats.find(x => x.id === id); let color = c.color;
+  openSheet(`
+    <h3>카테고리 수정</h3>
+    <input type="text" id="cName" value="${esc(c.name)}">
+    <div class="colors">${COLORS.map(k => `<span data-c="${k}" style="background:${k}" class="${k===color?'sel':''}"></span>`).join('')}</div>
+    <div class="btns">
+      <button class="danger" id="cDel">삭제</button>
+      <button id="cCancel">취소</button>
+      <button class="primary" id="cSave">저장</button>
+    </div>`);
+  sheet.querySelectorAll('[data-c]').forEach(s => s.onclick = () => {
+    color = s.dataset.c; sheet.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('sel', x === s));
+  });
+  sheet.querySelector('#cCancel').onclick = closeSheet;
+  sheet.querySelector('#cDel').onclick = () => {
+    const n = c.tasks.length;
+    confirmSheet(`'${c.name}' 카테고리${n ? `와 할 일 ${n}개` : ''}를 삭제할까요?`, '삭제', () => {
+      state.cats = state.cats.filter(x => x.id !== id); save(); render();
+    });
+  };
+  sheet.querySelector('#cSave').onclick = () => {
+    const v = sheet.querySelector('#cName').value.trim();
+    if (v) c.name = v; c.color = color; save(); closeSheet(); render();
+  };
+}
+
+function confirmSheet(msg, okLabel, onOk) {
+  openSheet(`
+    <h3>${esc(msg)}</h3>
+    <div class="btns">
+      <button id="xCancel">취소</button>
+      <button class="primary" id="xOk" style="background:var(--danger)">${okLabel}</button>
+    </div>`);
+  sheet.querySelector('#xCancel').onclick = closeSheet;
+  sheet.querySelector('#xOk').onclick = () => { closeSheet(); onOk(); };
+}
+
+/* ---------- 백업 / 복원 ---------- */
+function openMenu() {
+  openSheet(`
+    <h3>데이터</h3>
+    <div class="menu">
+      <button id="mExport">백업 파일 저장</button>
+      <button id="mImport">백업 파일에서 복원</button>
+    </div>
+    <p class="hint">데이터는 이 아이폰 안에만 저장됩니다. 가끔 백업 파일을 저장해 두면 휴대폰을 바꾸거나 앱을 지웠을 때 복원할 수 있어요.</p>
+    <div class="btns"><button id="mClose">닫기</button></div>`);
+  sheet.querySelector('#mClose').onclick = closeSheet;
+  sheet.querySelector('#mExport').onclick = exportData;
+  sheet.querySelector('#mImport').onclick = () => document.getElementById('fileIn').click();
+}
+
+async function exportData() {
+  const name = `할일-백업-${new Date().toISOString().slice(0,10)}.json`;
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return closeSheet();
+    }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  closeSheet();
+}
+
+document.getElementById('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s || !Array.isArray(s.cats)) throw new Error();
+    confirmSheet('현재 데이터를 백업 파일 내용으로 바꿀까요?', '복원', () => {
+      state = s; view = { cat: null, showDone: false, editing: false }; save(); render();
+    });
+  } catch (err) { alert('백업 파일을 읽을 수 없어요.'); }
+});
+
+/* ---------- 홈 화면 아이콘 ---------- */
+(function makeIcon() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 180;
+  const g = cv.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 180, 180);
+  grd.addColorStop(0, '#2f8cff'); grd.addColorStop(1, '#0057d9');
+  g.fillStyle = grd; g.fillRect(0, 0, 180, 180);
+  g.strokeStyle = '#fff'; g.lineWidth = 16; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(48, 94); g.lineTo(78, 124); g.lineTo(134, 62); g.stroke();
+  document.getElementById('touchIcon').href = cv.toDataURL('image/png');
+})();
+
+render();
+</script>
+</body>
+</html>
